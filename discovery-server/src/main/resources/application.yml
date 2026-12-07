@@ -1,0 +1,17 @@
+server:
+  port: 8761 # Standard default port for Netflix Eureka
+
+spring:
+  application:
+    name: discovery-server
+
+eureka:
+  instance:
+    hostname: localhost
+  client:
+    # Do NOT register the Eureka Server with itself
+    register-with-eureka: false
+    # Do NOT download a registry copy since this server IS the registry
+    fetch-registry: false
+    service-url:
+      defaultZone: http://${eureka.instance.hostname}:${server.port}/eureka/
