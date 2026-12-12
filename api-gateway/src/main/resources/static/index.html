@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartCommerce AI — Storefront & Agent Console</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    header {
+      background: rgba(17, 24, 39, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 0.9rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .brand { display: flex; align-items: center; gap: 0.75rem; font-weight: 700; font-size: 1.15rem; }
+    .brand-badge {
+      background: linear-gradient(135deg, #6366f1, #06b6d4);
+      padding: 0.25rem 0.6rem;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+    .nav-actions { display: flex; align-items: center; gap: 0.75rem; }
+    .auth-pill {
+      font-size: 0.82rem;
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .auth-pill.authenticated { border-color: var(--emerald); color: #a7f3d0; }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      padding: 0.55rem 1rem;
+      transition: all 0.15s ease;
+    }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { border-color: var(--primary); }
+    .btn-emerald { background: var(--emerald); color: #06281e; }
+    .btn-emerald:hover { filter: brightness(1.08); }
+    .btn-danger { background: rgba(244, 63, 94, 0.15); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.4); }
+
+    .container {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 1.5rem 2rem;
+      display: grid;
+      grid-template-columns: 1fr 400px;
+      gap: 1.75rem;
+    }
+    @media (max-width: 1024px) {
+      .container { grid-template-columns: 1fr; }
+    }
+
+    /* Search & Tabs */
+    .search-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+    .search-row { display: flex; gap: 0.6rem; }
+    input, select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 0.6rem 0.9rem;
+      font-size: 0.9rem;
+      width: 100%;
+    }
+    input:focus { outline: none; border-color: var(--primary); }
+    .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; align-items: center; }
+    .chip {
+      font-size: 0.76rem;
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 0.28rem 0.65rem;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .chip:hover { color: var(--text); border-color: var(--primary); }
+
+    .tabs { display: flex; gap: 0.5rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.6rem; }
+    .tab-btn { background: transparent; color: var(--muted); padding: 0.45rem 0.9rem; }
+    .tab-btn.active { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+
+    /* Product Grid */
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.15rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.9rem;
+    }
+    .card-top { display: flex; justify-content: space-between; align-items: center; }
+    .cat-tag {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #a5b4fc;
+      background: rgba(99, 102, 241, 0.15);
+      padding: 0.2rem 0.55rem;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+    .stock-tag { font-size: 0.76rem; color: var(--emerald); font-weight: 600; }
+    .stock-tag.low { color: var(--amber); }
+    .card h3 { font-size: 1.02rem; margin-top: 0.4rem; }
+    .card p { font-size: 0.84rem; color: var(--muted); margin-top: 0.3rem; }
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border);
+    }
+    .price { font-size: 1.1rem; font-weight: 700; }
+
+    /* Orders & Notifications List */
+    .list-stack { display: flex; flex-direction: column; gap: 0.75rem; }
+    .order-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.95rem 1.1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .status-pill {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 0.22rem 0.6rem;
+      border-radius: 999px;
+    }
+    .status-CONFIRMED { background: rgba(16, 185, 129, 0.15); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
+    .status-PENDING_VERIFICATION { background: rgba(245, 158, 11, 0.15); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
+
+    /* AI Support Chat Sidebar */
+    .chat-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      height: calc(100vh - 110px);
+      position: sticky;
+      top: 82px;
+    }
+    .chat-header {
+      padding: 1rem 1.15rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .chat-header h2 { font-size: 0.98rem; }
+    .tool-badge { font-size: 0.7rem; color: #67e8f9; background: rgba(6, 182, 212, 0.15); padding: 0.2rem 0.5rem; border-radius: 6px; }
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .msg {
+      max-width: 88%;
+      padding: 0.7rem 0.9rem;
+      border-radius: 12px;
+      font-size: 0.85rem;
+      white-space: pre-wrap;
+    }
+    .msg.user { align-self: flex-end; background: var(--primary); color: white; border-bottom-right-radius: 3px; }
+    .msg.bot { align-self: flex-start; background: var(--surface-2); border: 1px solid var(--border); border-bottom-left-radius: 3px; }
+    .chat-prompts { padding: 0.6rem 0.9rem; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .chat-input-row { padding: 0.85rem; border-top: 1px solid var(--border); display: flex; gap: 0.5rem; }
+
+    /* Toast & Modal */
+    #toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--surface-2);
+      border: 1px solid var(--primary);
+      color: var(--text);
+      padding: 0.7rem 1.2rem;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      z-index: 100;
+      display: none;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 90;
+    }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem;
+      width: 100%;
+      max-width: 400px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span class="brand-badge">GATEWAY :9090</span>
+    <span>SmartCommerce AI</span>
+  </div>
+  <div class="nav-actions">
+    <span id="authStatus" class="auth-pill">Guest (Public Catalog Only)</span>
+    <button id="openLoginBtn" class="btn-primary" onclick="openAuthModal()">Sign In / Register</button>
+    <button id="logoutBtn" class="btn-danger hidden" onclick="logout()">Logout</button>
+  </div>
+</header>
+
+<div class="container">
+  <!-- Left Column: Storefront, Orders, Kafka Events -->
+  <main>
+    <div class="search-panel">
+      <div class="search-row">
+        <input id="searchInput" type="text" placeholder="Try AI semantic search: e.g. 'something to keep me dry on a motorbike'..." onkeydown="if(event.key==='Enter') runSemanticSearch()" />
+        <button class="btn-primary" onclick="runSemanticSearch()">AI Search</button>
+        <button class="btn-secondary" onclick="loadAllProducts()">Reset</button>
+      </div>
+      <div class="chips">
+        <span style="font-size:0.75rem;color:var(--muted);">Try vector query:</span>
+        <span class="chip" onclick="quickSearch('something to keep me dry on a motorbike')">dry on a motorbike</span>
+        <span class="chip" onclick="quickSearch('gift for a software developer desk setup')">developer desk gift</span>
+        <span class="chip" onclick="quickSearch('keep my coffee hot during commute')">hot coffee commute</span>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button id="tabCatalog" class="tab-btn active" onclick="switchTab('catalog')">Product Catalog</button>
+      <button id="tabOrders" class="tab-btn" onclick="switchTab('orders')">My Orders (JWT)</button>
+      <button id="tabKafka" class="tab-btn" onclick="switchTab('kafka')">Kafka AI Alerts (JWT)</button>
+      <button id="tabAddProduct" class="tab-btn" onclick="switchTab('addProduct')">+ Add Product (JWT)</button>
+    </div>
+
+    <!-- Tab 1: Catalog -->
+    <section id="viewCatalog">
+      <div id="productGrid" class="grid"></div>
+    </section>
+
+    <!-- Tab 2: Orders -->
+    <section id="viewOrders" class="hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.85rem;">
+        <span style="color:var(--muted);font-size:0.85rem;">Live orders from <code>order-service</code> (PostgreSQL + OpenFeign + Resilience4j)</span>
+        <button class="btn-secondary" onclick="loadOrders()">Refresh Orders</button>
+      </div>
+      <div id="ordersList" class="list-stack"></div>
+    </section>
+
+    <!-- Tab 3: Kafka Notifications -->
+    <section id="viewKafka" class="hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.85rem;">
+        <span style="color:var(--muted);font-size:0.85rem;">Async AI notes consumed from Kafka topic <code>order-events</code></span>
+        <button class="btn-secondary" onclick="loadKafkaNotifications()">Refresh Alerts</button>
+      </div>
+      <div id="kafkaList" class="list-stack"></div>
+    </section>
+
+    <!-- Tab 4: Add Product -->
+    <section id="viewAddProduct" class="hidden">
+      <div class="search-panel" style="max-width:540px;">
+        <h3 style="margin-bottom:0.75rem;">Add Product & Generate pgvector Embedding</h3>
+        <div style="display:flex;flex-direction:column;gap:0.7rem;">
+          <input id="pName" placeholder="Product Name (e.g. Sony WH-1000XM5 Headphones)" />
+          <input id="pDesc" placeholder="Description (embedded by Gemini into PostgreSQL pgvector)" />
+          <input id="pCat" placeholder="Category (e.g. Electronics, Apparel, Accessories)" />
+          <div style="display:flex;gap:0.6rem;">
+            <input id="pPrice" type="number" placeholder="Price (INR)" />
+            <input id="pStock" type="number" placeholder="Initial Stock" />
+          </div>
+          <button class="btn-emerald" onclick="createProduct()">Save & Embed Product</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Right Column: Spring AI Support Agent -->
+  <aside class="chat-panel">
+    <div class="chat-header">
+      <h2>AI Support Agent</h2>
+      <span class="tool-badge">Spring AI @Tool</span>
+    </div>
+    <div id="chatMessages" class="chat-messages">
+      <div class="msg bot">Hi! I am your SmartCommerce AI Assistant. Sign in with JWT, then ask me about live product stock or your order status.</div>
+    </div>
+    <div class="chat-prompts">
+      <span class="chip" onclick="askPreset('What waterproof bike jackets do you have and how many are left?')">Check jacket stock</span>
+      <span class="chip" onclick="askLatestOrder()">Track latest order</span>
+    </div>
+    <div class="chat-input-row">
+      <input id="chatInput" type="text" placeholder="Ask about orders or products..." onkeydown="if(event.key==='Enter') sendChat()" />
+      <button class="btn-primary" onclick="sendChat()">Send</button>
+    </div>
+  </aside>
+</div>
+
+<!-- Auth Modal -->
+<div id="authModal" class="modal-backdrop" onclick="if(event.target===this) closeAuthModal()">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <h3>Gateway JWT Authentication</h3>
+      <button class="btn-secondary" style="padding:0.25rem 0.6rem;" onclick="closeAuthModal()">✕</button>
+    </div>
+    <p style="font-size:0.82rem;color:var(--muted);">Orders, product creation, and AI Support require a signed Bearer token from <code>/api/auth/login</code>.</p>
+    <input id="authUser" placeholder="Username" value="dheeraj" />
+    <input id="authPass" type="password" placeholder="Password" value="password123" />
+    <div style="display:flex;gap:0.5rem;">
+      <button class="btn-primary" style="flex:1;" onclick="submitAuth('login')">Sign In</button>
+      <button class="btn-secondary" style="flex:1;" onclick="submitAuth('register')">Register</button>
+    </div>
+    <div class="chips" style="margin-top:0.2rem;">
+      <span style="font-size:0.74rem;color:var(--muted);">Quick fill:</span>
+      <span class="chip" onclick="fillCreds('dheeraj','password123')">dheeraj (USER)</span>
+      <span class="chip" onclick="fillCreds('admin','admin123')">admin (ADMIN)</span>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  let jwtToken = localStorage.getItem('sc_jwt') || '';
+  let currentUser = localStorage.getItem('sc_user') || '';
+  let currentRole = localStorage.getItem('sc_role') || '';
+  let cachedOrders = [];
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.display = 'block';
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, 3600);
+  }
+
+  function updateAuthUI() {
+    const pill = document.getElementById('authStatus');
+    const loginBtn = document.getElementById('openLoginBtn');
+    const logoutBtn = document.getElementById('logoutBtn');
+    if (jwtToken) {
+      pill.textContent = `${currentUser} (${currentRole})`;
+      pill.classList.add('authenticated');
+      loginBtn.classList.add('hidden');
+      logoutBtn.classList.remove('hidden');
+    } else {
+      pill.textContent = 'Guest (Public Catalog Only)';
+      pill.classList.remove('authenticated');
+      loginBtn.classList.remove('hidden');
+      logoutBtn.classList.add('hidden');
+    }
+  }
+
+  function openAuthModal() { document.getElementById('authModal').style.display = 'flex'; }
+  function closeAuthModal() { document.getElementById('authModal').style.display = 'none'; }
+  function fillCreds(u, p) {
+    document.getElementById('authUser').value = u;
+    document.getElementById('authPass').value = p;
+  }
+
+  async function submitAuth(mode) {
+    const username = document.getElementById('authUser').value.trim();
+    const password = document.getElementById('authPass').value;
+    try {
+      const res = await fetch(`/api/auth/${mode}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Authentication failed');
+        return;
+      }
+      jwtToken = data.token;
+      currentUser = data.username;
+      currentRole = data.role;
+      localStorage.setItem('sc_jwt', jwtToken);
+      localStorage.setItem('sc_user', currentUser);
+      localStorage.setItem('sc_role', currentRole);
+      updateAuthUI();
+      closeAuthModal();
+      showToast(`Signed in as ${currentUser} — JWT stored!`);
+    } catch (e) {
+      showToast('Gateway unreachable: ' + e.message);
+    }
+  }
+
+  function logout() {
+    jwtToken = '';
+    currentUser = '';
+    currentRole = '';
+    localStorage.removeItem('sc_jwt');
+    localStorage.removeItem('sc_user');
+    localStorage.removeItem('sc_role');
+    updateAuthUI();
+    showToast('Logged out — JWT cleared');
+  }
+
+  function authHeaders(extra = {}) {
+    return jwtToken ? { ...extra, 'Authorization': `Bearer ${jwtToken}` } : extra;
+  }
+
+  function handleProtectedError(status) {
+    if (status === 401 || status === 403) {
+      showToast('401 Unauthorized: Please sign in to get a JWT token first.');
+      openAuthModal();
+      return true;
+    }
+    if (status === 429) {
+      showToast('429 Too Many Requests: Redis Rate Limiter triggered at API Gateway!');
+      return true;
+    }
+    return false;
+  }
+
+  function switchTab(tab) {
+    ['catalog', 'orders', 'kafka', 'addProduct'].forEach(name => {
+      document.getElementById('view' + name.charAt(0).toUpperCase() + name.slice(1)).classList.toggle('hidden', name !== tab);
+      document.getElementById('tab' + name.charAt(0).toUpperCase() + name.slice(1)).classList.toggle('active', name === tab);
+    });
+    if (tab === 'orders') loadOrders();
+    if (tab === 'kafka') loadKafkaNotifications();
+  }
+
+  function renderProducts(products) {
+    const grid = document.getElementById('productGrid');
+    if (!products || products.length === 0) {
+      grid.innerHTML = '<p style="color:var(--muted);">No matching products found.</p>';
+      return;
+    }
+    grid.innerHTML = products.map(p => `
+      <div class="card">
+        <div>
+          <div class="card-top">
+            <span class="cat-tag">${p.category || 'General'}</span>
+            <span class="stock-tag ${p.stockQuantity < 5 ? 'low' : ''}">${p.stockQuantity} in stock</span>
+          </div>
+          <h3>${p.name}</h3>
+          <p>${p.description || ''}</p>
+        </div>
+        <div class="card-footer">
+          <span class="price">₹${Number(p.price).toLocaleString('en-IN')}</span>
+          <button class="btn-primary" onclick="placeOrder(${p.id}, '${p.name.replace(/'/g, "\\'")}')">Buy 1 Now</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  async function loadAllProducts() {
+    document.getElementById('searchInput').value = '';
+    try {
+      const res = await fetch('/api/products');
+      const data = await res.json();
+      renderProducts(data);
+    } catch (e) {
+      showToast('Could not load products: ' + e.message);
+    }
+  }
+
+  async function runSemanticSearch() {
+    const q = document.getElementById('searchInput').value.trim();
+    if (!q) return loadAllProducts();
+    try {
+      const res = await fetch(`/api/products/search?query=${encodeURIComponent(q)}`);
+      const data = await res.json();
+      renderProducts(data);
+      showToast(`Semantic search returned ${data.length} match(es)`);
+    } catch (e) {
+      showToast('Search failed: ' + e.message);
+    }
+  }
+
+  function quickSearch(text) {
+    document.getElementById('searchInput').value = text;
+    runSemanticSearch();
+  }
+
+  async function placeOrder(productId, productName) {
+    if (!jwtToken) {
+      showToast('Sign in first so API Gateway attaches your JWT to the order.');
+      openAuthModal();
+      return;
+    }
+    try {
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ productId, quantity: 1 })
+      });
+      if (handleProtectedError(res.status)) return;
+      const order = await res.json();
+      if (order.status === 'PENDING_VERIFICATION') {
+        showToast(`Circuit Breaker Fallback: Saved ${order.orderNumber} (${order.status})`);
+      } else {
+        showToast(`Order Confirmed: ${order.orderNumber} for ${productName}!`);
+      }
+      loadAllProducts();
+    } catch (e) {
+      showToast('Order error: ' + e.message);
+    }
+  }
+
+  async function loadOrders() {
+    if (!jwtToken) { openAuthModal(); return; }
+    try {
+      const res = await fetch('/api/orders', { headers: authHeaders() });
+      if (handleProtectedError(res.status)) return;
+      cachedOrders = await res.json();
+      const list = document.getElementById('ordersList');
+      if (!cachedOrders.length) {
+        list.innerHTML = '<p style="color:var(--muted);">No orders placed yet.</p>';
+        return;
+      }
+      list.innerHTML = cachedOrders.slice().reverse().map(o => `
+        <div class="order-row">
+          <div>
+            <strong>${o.orderNumber}</strong> — ${o.productName} (×${o.quantity})
+            <div style="font-size:0.8rem;color:var(--muted);">Total: ₹${Number(o.totalAmount).toLocaleString('en-IN')}</div>
+          </div>
+          <span class="status-pill status-${o.status}">${o.status}</span>
+        </div>
+      `).join('');
+    } catch (e) {
+      showToast('Failed to load orders: ' + e.message);
+    }
+  }
+
+  async function loadKafkaNotifications() {
+    if (!jwtToken) { openAuthModal(); return; }
+    try {
+      const res = await fetch('/api/support/notifications', { headers: authHeaders() });
+      if (handleProtectedError(res.status)) return;
+      const notes = await res.json();
+      const entries = Object.entries(notes);
+      const list = document.getElementById('kafkaList');
+      if (!entries.length) {
+        list.innerHTML = '<p style="color:var(--muted);">No Kafka order events processed yet. Place an order to trigger one!</p>';
+        return;
+      }
+      list.innerHTML = entries.reverse().map(([key, val]) => `
+        <div class="order-row">
+          <div>
+            <strong style="color:#67e8f9;">${key}</strong>
+            <div style="font-size:0.85rem;margin-top:0.25rem;">${val}</div>
+          </div>
+        </div>
+      `).join('');
+    } catch (e) {
+      showToast('Failed to load Kafka alerts: ' + e.message);
+    }
+  }
+
+  async function createProduct() {
+    if (!jwtToken) { openAuthModal(); return; }
+    const payload = {
+      name: document.getElementById('pName').value.trim(),
+      description: document.getElementById('pDesc').value.trim(),
+      category: document.getElementById('pCat').value.trim() || 'General',
+      price: parseFloat(document.getElementById('pPrice').value || '0'),
+      stockQuantity: parseInt(document.getElementById('pStock').value || '10', 10)
+    };
+    if (!payload.name || !payload.description) {
+      showToast('Name and description are required for vector embedding.');
+      return;
+    }
+    try {
+      const res = await fetch('/api/products', {
+        method: 'POST',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(payload)
+      });
+      if (handleProtectedError(res.status)) return;
+      showToast(`Added "${payload.name}" & generated pgvector embedding!`);
+      ['pName', 'pDesc', 'pCat', 'pPrice', 'pStock'].forEach(id => document.getElementById(id).value = '');
+      switchTab('catalog');
+      loadAllProducts();
+    } catch (e) {
+      showToast('Failed to add product: ' + e.message);
+    }
+  }
+
+  function appendChat(text, sender) {
+    const box = document.getElementById('chatMessages');
+    const div = document.createElement('div');
+    div.className = `msg ${sender}`;
+    div.textContent = text;
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+    return div;
+  }
+
+  function askPreset(q) {
+    document.getElementById('chatInput').value = q;
+    sendChat();
+  }
+
+  async function askLatestOrder() {
+    if (!jwtToken) { openAuthModal(); return; }
+    if (!cachedOrders.length) {
+      const res = await fetch('/api/orders', { headers: authHeaders() });
+      if (res.ok) cachedOrders = await res.json();
+    }
+    if (!cachedOrders.length) {
+      showToast('Place an order first so there is an order number to track!');
+      return;
+    }
+    const latest = cachedOrders[cachedOrders.length - 1].orderNumber;
+    askPreset(`Check the status and total cost of my order ${latest}`);
+  }
+
+  async function sendChat() {
+    const input = document.getElementById('chatInput');
+    const question = input.value.trim();
+    if (!question) return;
+    if (!jwtToken) {
+      showToast('Sign in first to chat with the AI Support Agent.');
+      openAuthModal();
+      return;
+    }
+    input.value = '';
+    appendChat(question, 'user');
+    const thinking = appendChat('Querying microservices via Spring AI @Tool...', 'bot');
+
+    try {
+      const res = await fetch(`/api/support/ask?question=${encodeURIComponent(question)}`, {
+        headers: authHeaders()
+      });
+      if (handleProtectedError(res.status)) {
+        thinking.textContent = 'Authentication or rate limit blocked this request.';
+        return;
+      }
+      const data = await res.json();
+      thinking.textContent = data.answer || 'No response returned.';
+    } catch (e) {
+      thinking.textContent = 'Error reaching AI Support Service: ' + e.message;
+    }
+  }
+
+  updateAuthUI();
+  loadAllProducts();
+</script>
+</body>
+</html>

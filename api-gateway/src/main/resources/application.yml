@@ -1,6 +1,10 @@
 server:
   port: 9090
 
+jwt:
+  secret: SmartCommerceSuperSecretJwtSigningKey2026ForHs256Security!
+  expiration-ms: 86400000
+
 spring:
   application:
     name: api-gateway
